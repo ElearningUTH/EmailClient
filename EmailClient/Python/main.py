@@ -16,8 +16,8 @@ class EmailClientApp:
     def __init__(self, root):
         self.root = root
         self.root.title("Email Client | Student Mail")
-        self.root.geometry("1020x800")
-        self.root.minsize(820, 680)
+        self.root.geometry("1120x900")
+        self.root.minsize(900, 760)
         self.root.configure(bg=BG)
         self.attachments = []
         self.variables = {}
@@ -72,14 +72,17 @@ class EmailClientApp:
         student.grid(row=1, column=0, sticky="ew", pady=(0, 10))
         student.columnconfigure(1, weight=1)
         student.columnconfigure(3, weight=1)
-        self._field(student, "Student ID (MSSV)", "student_id", 0, 0)
+        self._field(student, "Student ID (MSSS/MSSV)", "student_id", 0, 0)
         self._field(student, "Full name", "name", 0, 2)
         self._field(student, "Class", "class", 1, 0)
         self._field(student, "Personal recipient email", "recipient", 1, 2)
         ttk.Label(student, text="Subject").grid(row=2, column=0, sticky="w", padx=(0, 8), pady=5)
         self.subject = tk.StringVar()
-        ttk.Entry(student, textvariable=self.subject, state="readonly").grid(
+        ttk.Entry(student, textvariable=self.subject).grid(
             row=2, column=1, columnspan=3, sticky="ew", pady=5)
+        self._custom_subject = False
+        self._updating_subject = False
+        self.subject.trace_add("write", self._mark_custom_subject)
         self.variables["student_id"].trace_add("write", self._update_subject)
         self.variables["name"].trace_add("write", self._update_subject)
         for key in ("name", "student_id", "class", "recipient"):
@@ -89,7 +92,7 @@ class EmailClientApp:
         message.grid(row=2, column=0, sticky="nsew", pady=(0, 10))
         message.rowconfigure(0, weight=1)
         message.columnconfigure(0, weight=1)
-        self.body = tk.Text(message, wrap="word", height=11, font=("Segoe UI", 10),
+        self.body = tk.Text(message, wrap="word", height=18, width=90, font=("Segoe UI", 10),
                             relief="solid", bd=1, padx=10, pady=9, undo=True)
         self.body.grid(row=0, column=0, sticky="nsew")
         scroll = ttk.Scrollbar(message, orient="vertical", command=self.body.yview)
@@ -103,8 +106,8 @@ class EmailClientApp:
         self.file_list = tk.Listbox(files, height=3, selectmode=tk.EXTENDED, font=("Segoe UI", 9),
                                     relief="solid", bd=1, activestyle="none")
         self.file_list.grid(row=0, column=0, rowspan=2, sticky="ew", padx=(0, 12))
-        ttk.Button(files, text="Browse Attachment", command=self._browse).grid(row=0, column=1, sticky="ew", pady=2)
-        ttk.Button(files, text="Remove selected", command=self._remove_attachment).grid(row=1, column=1, sticky="ew", pady=2)
+        ttk.Button(files, text="Attach File", command=self._browse).grid(row=0, column=1, sticky="ew", pady=2)
+        ttk.Button(files, text="Remove Attachment", command=self._remove_attachment).grid(row=1, column=1, sticky="ew", pady=2)
 
         footer = ttk.Frame(content)
         footer.grid(row=4, column=0, sticky="ew")
@@ -113,7 +116,7 @@ class EmailClientApp:
         ttk.Label(footer, textvariable=self.status, foreground=MUTED).grid(row=0, column=0, sticky="w")
         self.send_button = ttk.Button(footer, text="Send Email", style="Accent.TButton", command=self._send)
         self.send_button.grid(row=0, column=1, padx=(8, 8))
-        ttk.Button(footer, text="Clear", command=self._clear).grid(row=0, column=2)
+        ttk.Button(footer, text="Clear Form", command=self._clear).grid(row=0, column=2)
 
     def _field(self, parent, label, key, row, column, show=None):
         ttk.Label(parent, text=label).grid(row=row, column=column, sticky="w", padx=(0, 8), pady=5)
@@ -123,17 +126,27 @@ class EmailClientApp:
             row=row, column=column + 1, sticky="ew", padx=(0, 14), pady=5)
 
     def _update_subject(self, *_):
+        if getattr(self, "_custom_subject", False):
+            return
+        self._updating_subject = True
         self.subject.set("{} - {}".format(self.variables["student_id"].get().strip(),
                                           self.variables["name"].get().strip()))
+        self._updating_subject = False
+
+    def _mark_custom_subject(self, *_):
+        if not getattr(self, "_updating_subject", False):
+            self._custom_subject = True
 
     def _update_body(self, *_):
         if getattr(self, "_custom_body", False):
             return
         values = {key: self.variables[key].get().strip()
                   for key in ("name", "student_id", "class", "recipient")}
-        text = ("Dear thầy,\n\nEm xin gửi thầy thông tin sinh viên:\n\n"
-                "Họ và tên: {name}\nMSSV: {student_id}\nLớp: {class}\n"
-                "Email cá nhân: {recipient}\n\nEm xin cảm ơn thầy!").format(**values)
+        text = ("Dear thầy,\n\n"
+                "Em tên là {name}.\nMSSV: {student_id}.\nLớp: {class}.\n"
+                "Email cá nhân: {recipient}.\n\n"
+                "Em gửi email này để kiểm tra ứng dụng Email Client.\n\n"
+                "Trân trọng,\n{name}").format(**values)
         self.body.delete("1.0", "end")
         self.body.insert("1.0", text)
         self.body.edit_modified(False)
@@ -155,7 +168,9 @@ class EmailClientApp:
             del self.attachments[index]
 
     def _settings(self):
-        return {key: value.get().strip() for key, value in self.variables.items()}
+        settings = {key: value.get().strip() for key, value in self.variables.items()}
+        settings["subject"] = self.subject.get().strip()
+        return settings
 
     def _test_connection(self):
         try:
@@ -179,6 +194,8 @@ class EmailClientApp:
     def _send(self):
         try:
             EmailSender.validate_settings(self._settings(), self.body.get("1.0", "end-1c"))
+            if not self.subject.get().strip():
+                raise EmailValidationError("Email subject cannot be empty.")
         except EmailValidationError as exc:
             messagebox.showwarning("Missing or invalid information", str(exc), parent=self.root)
             return
@@ -240,6 +257,7 @@ class EmailClientApp:
         self.attachments.clear()
         self.file_list.delete(0, "end")
         self._custom_body = False
+        self._custom_subject = False
         self._update_body()
         self.status.set("Ready")
 

@@ -91,6 +91,9 @@ public final class EmailSender {
     public static void send(Settings settings, String subject, String body, File[] attachments)
             throws MessagingException {
         validate(settings, body, true);
+        if (subject == null || subject.isBlank()) {
+            throw new IllegalArgumentException("Email subject cannot be empty.");
+        }
         Session session = session(settings);
         MimeMessage message = new MimeMessage(session);
         message.setFrom(new InternetAddress(settings.sender()));

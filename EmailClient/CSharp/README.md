@@ -9,11 +9,18 @@
 dotnet run
 ```
 
+Run restore/build checks with:
+
+```powershell
+dotnet restore
+dotnet build
+```
+
 Or publish a self-contained Windows desktop application with `dotnet publish -c Release -r win-x64 --self-contained true`.
 
 ## SMTP note
 
-Enter the school's SMTP host, port, sender and password/App Password. Sending uses the requested built-in `System.Net.Mail.SmtpClient` for STARTTLS (commonly port 587) and None. Because that built-in API cannot negotiate implicit SSL/TLS, the **SSL/TLS (implicit)** option uses MailKit (commonly port 465). The connection test connects and authenticates without sending a test message. Credentials remain in memory and are not logged or persisted.
+Enter the school's SMTP host, port, sender and password/App Password. Sending uses `System.Net.Mail.SmtpClient` for STARTTLS (commonly port 587) and None. Because that built-in API cannot negotiate implicit SSL/TLS, the **SSL/TLS (implicit)** option uses MailKit (commonly port 465). The connection test connects and authenticates without sending a test message. Credentials remain in memory and are not logged or persisted.
 
 Test the SMTP connection, complete student ID, name, class and personal recipient email, edit the suggested message if needed, add/remove attachments and send. The app produces plain-text and HTML alternatives and keeps network work asynchronous so the window remains responsive.
 

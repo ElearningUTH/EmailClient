@@ -72,6 +72,8 @@ internal static class EmailSender
         IReadOnlyList<string> filePaths, CancellationToken cancellationToken)
     {
         Validate(settings, body);
+        if (string.IsNullOrWhiteSpace(subject))
+            throw new ArgumentException("Email subject cannot be empty.");
         if (settings.Security == "SSL/TLS (implicit)")
         {
             await SendWithImplicitTlsAsync(settings, subject, body, filePaths, cancellationToken);

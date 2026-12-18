@@ -10,7 +10,22 @@ Three standalone desktop applications for preparing a student email and sending 
 | Java | Swing | Jakarta Mail / Eclipse Angus | JDK 17+, Maven 3.9+ |
 | C# | Windows Forms | `System.Net.Mail` | Windows, .NET 8+ |
 
-Each UI has sender email/password, SMTP host/port/security, student details, a generated `MSSV - Họ và Tên` subject, editable Vietnamese message, multiple attachments, connection test, send, and clear controls. Email is MIME multipart with styled HTML and plain-text fallback. Network activity does not block the UI.
+Each UI has sender email/password, SMTP host/port/security, student details, a generated `MSSS - Họ và Tên` subject, editable Vietnamese message, multiple attachments, connection test, send, and clear controls. Email is MIME multipart with styled HTML and plain-text fallback. Network activity does not block the UI.
+
+The editable subject follows `MSSS - Full Name`. The default message is:
+
+```text
+Dear thầy,
+
+Em tên là [Full Name].
+MSSV: [Student ID].
+Lớp: [Class].
+
+Em gửi email này để kiểm tra ứng dụng Email Client.
+
+Trân trọng,
+[Full Name]
+```
 
 ## Configure SMTP
 
@@ -44,6 +59,11 @@ java -jar target\student-email-client-1.0.0.jar
 ```
 
 Maven downloads Jakarta Mail/Angus and build plugins on the first build.
+
+```powershell
+mvn clean test
+mvn clean package
+```
 
 ### C#
 

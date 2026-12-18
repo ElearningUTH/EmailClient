@@ -18,19 +18,22 @@ internal sealed class MainForm : Form
     private readonly TextBox fullName = new();
     private readonly TextBox studentClass = new();
     private readonly TextBox recipient = new();
-    private readonly TextBox subject = new() { ReadOnly = true };
+    private readonly TextBox subject = new();
     private readonly TextBox body = new() { Multiline = true, ScrollBars = ScrollBars.Vertical };
     private readonly ListBox attachments = new() { SelectionMode = SelectionMode.MultiExtended };
     private readonly Label status = new() { Text = "Ready", AutoSize = true };
     private readonly Button sendButton = new() { Text = "Send Email", BackColor = Accent, ForeColor = Color.White };
     private bool updatingBody;
+    private bool updatingSubject;
+    private bool customSubject;
 
     internal MainForm()
     {
         Text = "Email Client | Student Mail";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(800, 680);
-        Size = new Size(990, 800);
+        Size = new Size(1120, 900);
+        MinimumSize = new Size(900, 760);
         BackColor = Color.FromArgb(243, 246, 251);
         Font = new Font("Segoe UI", 9F);
         BuildUi();
@@ -39,6 +42,9 @@ internal sealed class MainForm : Form
         studentClass.TextChanged += (_, _) => UpdateBody();
         recipient.TextChanged += (_, _) => UpdateBody();
         body.TextChanged += (_, _) => { if (!updatingBody) body.Tag = "custom"; };
+        subject.TextChanged += (_, _) => { if (!updatingSubject) customSubject = true; };
+        UpdateSubject();
+        UpdateBody();
     }
 
     private void BuildUi()
@@ -80,10 +86,10 @@ internal sealed class MainForm : Form
             Padding = new Padding(0, 12, 0, 5),
             BackColor = BackColor
         };
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 165));
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 165));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 145));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 145));
         content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 135));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 115));
         root.Controls.Add(content, 0, 1);
 
         var smtp = Section("SMTP account", 3);
@@ -100,7 +106,7 @@ internal sealed class MainForm : Form
         content.Controls.Add(smtp, 0, 0);
 
         var student = Section("Student information", 3);
-        AddField(student, 0, 0, "Student ID (MSSV)", studentId);
+        AddField(student, 0, 0, "Student ID (MSSS/MSSV)", studentId);
         AddField(student, 0, 2, "Full name", fullName);
         AddField(student, 1, 0, "Class", studentClass);
         AddField(student, 1, 2, "Personal recipient email", recipient);
@@ -110,6 +116,10 @@ internal sealed class MainForm : Form
         var message = Section("Email message", 1);
         body.Dock = DockStyle.Fill;
         body.Font = new Font("Segoe UI", 10F);
+        body.Multiline = true;
+        body.WordWrap = true;
+        body.ScrollBars = ScrollBars.Vertical;
+        body.MinimumSize = new Size(700, 300);
         body.Margin = new Padding(7);
         message.Controls.Add(body, 0, 1);
         content.Controls.Add(message, 0, 2);
@@ -119,9 +129,9 @@ internal sealed class MainForm : Form
         files.Controls.Add(attachments, 0, 1);
         files.SetRowSpan(attachments, 2);
         var fileButtons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        var browse = new Button { Text = "Browse Attachment", AutoSize = true };
+        var browse = new Button { Text = "Attach File", AutoSize = true };
         browse.Click += (_, _) => BrowseFiles();
-        var remove = new Button { Text = "Remove selected", AutoSize = true };
+        var remove = new Button { Text = "Remove Attachment", AutoSize = true };
         remove.Click += (_, _) =>
         {
             foreach (var item in attachments.SelectedItems.Cast<string>().ToArray())
@@ -142,7 +152,7 @@ internal sealed class MainForm : Form
         sendButton.AutoSize = true;
         sendButton.FlatStyle = FlatStyle.Flat;
         sendButton.Click += async (_, _) => await RunOperationAsync(false);
-        var clear = new Button { Text = "Clear", AutoSize = true };
+        var clear = new Button { Text = "Clear Form", AutoSize = true };
         clear.Click += (_, _) => ClearForm();
         buttons.Controls.Add(sendButton);
         buttons.Controls.Add(clear);
@@ -212,15 +222,24 @@ internal sealed class MainForm : Form
         if (columnSpan > 1) panel.SetColumnSpan(input, columnSpan);
     }
 
-    private void UpdateSubject() => subject.Text = $"{studentId.Text.Trim()} - {fullName.Text.Trim()}";
+    private void UpdateSubject()
+    {
+        if (customSubject) return;
+        updatingSubject = true;
+        subject.Text = $"{studentId.Text.Trim()} - {fullName.Text.Trim()}";
+        updatingSubject = false;
+    }
 
     private void UpdateBody()
     {
         if (body.Tag as string == "custom") return;
         updatingBody = true;
-        body.Text = $"Dear thầy,\r\n\r\nEm xin gửi thầy thông tin sinh viên:\r\n\r\n"
-            + $"Họ và tên: {fullName.Text.Trim()}\r\nMSSV: {studentId.Text.Trim()}\r\n"
-            + $"Lớp: {studentClass.Text.Trim()}\r\nEmail cá nhân: {recipient.Text.Trim()}\r\n\r\nEm xin cảm ơn thầy!";
+        body.Text = $"Dear thầy,\r\n\r\n"
+            + $"Em tên là {fullName.Text.Trim()}.\r\nMSSV: {studentId.Text.Trim()}.\r\n"
+            + $"Lớp: {studentClass.Text.Trim()}.\r\n"
+            + $"Email cá nhân: {recipient.Text.Trim()}.\r\n\r\n"
+            + "Em gửi email này để kiểm tra ứng dụng Email Client.\r\n\r\n"
+            + $"Trân trọng,\r\n{fullName.Text.Trim()}";
         updatingBody = false;
     }
 
@@ -250,6 +269,8 @@ internal sealed class MainForm : Form
             if (!testOnly && (string.IsNullOrWhiteSpace(studentId.Text)
                 || string.IsNullOrWhiteSpace(fullName.Text) || string.IsNullOrWhiteSpace(studentClass.Text)))
                 throw new ArgumentException("Complete student ID, full name and class.");
+            if (!testOnly && string.IsNullOrWhiteSpace(subject.Text))
+                throw new ArgumentException("Email subject cannot be empty.");
         }
         catch (ArgumentException exception)
         {
@@ -315,6 +336,7 @@ internal sealed class MainForm : Form
         recipient.Clear();
         attachments.Items.Clear();
         body.Tag = null;
+        customSubject = false;
         UpdateBody();
         status.Text = "Ready";
     }

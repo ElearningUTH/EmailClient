@@ -80,6 +80,8 @@ class EmailSender:
             raise EmailValidationError("SMTP port must be a number from 1 to 65535.")
         if require_message and not body.strip():
             raise EmailValidationError("Email body cannot be empty.")
+        if require_message and not settings.get("subject", "").strip():
+            raise EmailValidationError("Email subject cannot be empty.")
 
     @staticmethod
     def test_connection(settings, security):
@@ -91,6 +93,8 @@ class EmailSender:
 
     @staticmethod
     def send(settings, security, subject, body, attachments):
+        settings = dict(settings)
+        settings["subject"] = subject
         EmailSender.validate_settings(settings, body)
         message = EmailMessage()
         message["From"] = settings["sender"]

@@ -59,8 +59,8 @@ public final class EmailGUI extends JFrame {
     public EmailGUI() {
         super("Email Client | Student Mail");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(790, 680));
-        setSize(970, 800);
+        setMinimumSize(new Dimension(900, 760));
+        setSize(1120, 900);
         setLocationRelativeTo(null);
         getContentPane().setBackground(BG);
         UIManager.put("Label.font", new Font("Segoe UI", Font.PLAIN, 13));
@@ -95,7 +95,7 @@ public final class EmailGUI extends JFrame {
 
         JPanel content = new JPanel();
         content.setBackground(BG);
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setLayout(new GridBagLayout());
         root.add(content, BorderLayout.CENTER);
 
         JPanel smtp = section("SMTP account");
@@ -107,19 +107,31 @@ public final class EmailGUI extends JFrame {
         JButton test = new JButton("Test SMTP Connection");
         test.addActionListener(event -> runOperation(true));
         addField(smtp, 2, 2, "", test);
-        content.add(smtp);
+        GridBagConstraints smtpLayout = new GridBagConstraints();
+        smtpLayout.gridx = 0;
+        smtpLayout.gridy = 0;
+        smtpLayout.weightx = 1;
+        smtpLayout.fill = GridBagConstraints.HORIZONTAL;
+        smtpLayout.insets = new Insets(0, 0, 8, 0);
+        content.add(smtp, smtpLayout);
 
         JPanel student = section("Student information");
-        addField(student, 0, 0, "Student ID (MSSV)", studentId);
+        addField(student, 0, 0, "Student ID (MSSS/MSSV)", studentId);
         addField(student, 0, 2, "Full name", name);
         addField(student, 1, 0, "Class", studentClass);
         addField(student, 1, 2, "Personal recipient email", recipient);
         student.add(new JLabel("Subject"), constraints(2, 0));
-        subject.setEditable(false);
+        subject.setEditable(true);
         GridBagConstraints subjectConstraints = constraints(2, 1);
         subjectConstraints.gridwidth = 3;
         student.add(subject, subjectConstraints);
-        content.add(student);
+        GridBagConstraints studentLayout = new GridBagConstraints();
+        studentLayout.gridx = 0;
+        studentLayout.gridy = 1;
+        studentLayout.weightx = 1;
+        studentLayout.fill = GridBagConstraints.HORIZONTAL;
+        studentLayout.insets = new Insets(0, 0, 8, 0);
+        content.add(student, studentLayout);
 
         JPanel message = section("Email message");
         message.setLayout(new BorderLayout(0, 6));
@@ -127,8 +139,16 @@ public final class EmailGUI extends JFrame {
         body.setLineWrap(true);
         body.setWrapStyleWord(true);
         body.setBorder(BorderFactory.createEmptyBorder(9, 10, 9, 10));
+        body.setPreferredSize(new Dimension(760, 320));
         message.add(new JScrollPane(body), BorderLayout.CENTER);
-        content.add(message);
+        GridBagConstraints messageLayout = new GridBagConstraints();
+        messageLayout.gridx = 0;
+        messageLayout.gridy = 2;
+        messageLayout.weightx = 1;
+        messageLayout.weighty = 1;
+        messageLayout.fill = GridBagConstraints.BOTH;
+        messageLayout.insets = new Insets(0, 0, 8, 0);
+        content.add(message, messageLayout);
 
         JPanel files = section("Attachments");
         files.setLayout(new BorderLayout(12, 0));
@@ -137,9 +157,9 @@ public final class EmailGUI extends JFrame {
         JPanel fileButtons = new JPanel();
         fileButtons.setBackground(Color.WHITE);
         fileButtons.setLayout(new BoxLayout(fileButtons, BoxLayout.Y_AXIS));
-        JButton browse = new JButton("Browse Attachment");
+        JButton browse = new JButton("Attach File");
         browse.addActionListener(event -> browseFiles());
-        JButton remove = new JButton("Remove selected");
+        JButton remove = new JButton("Remove Attachment");
         remove.addActionListener(event -> {
             for (File file : attachmentList.getSelectedValuesList()) attachmentModel.removeElement(file);
         });
@@ -147,7 +167,12 @@ public final class EmailGUI extends JFrame {
         fileButtons.add(Box.createVerticalStrut(6));
         fileButtons.add(remove);
         files.add(fileButtons, BorderLayout.EAST);
-        content.add(files);
+        GridBagConstraints filesLayout = new GridBagConstraints();
+        filesLayout.gridx = 0;
+        filesLayout.gridy = 3;
+        filesLayout.weightx = 1;
+        filesLayout.fill = GridBagConstraints.HORIZONTAL;
+        content.add(files, filesLayout);
 
         JPanel footer = new JPanel(new BorderLayout(8, 0));
         footer.setBackground(BG);
@@ -157,7 +182,7 @@ public final class EmailGUI extends JFrame {
         sendButton.setBackground(ACCENT);
         sendButton.setForeground(Color.WHITE);
         sendButton.addActionListener(event -> runOperation(false));
-        JButton clear = new JButton("Clear");
+        JButton clear = new JButton("Clear Form");
         clear.addActionListener(event -> clearForm());
         buttons.add(sendButton);
         buttons.add(clear);
@@ -173,7 +198,6 @@ public final class EmailGUI extends JFrame {
                         title, 0, 0, new Font("Segoe UI", Font.BOLD, 13), INK),
                 BorderFactory.createEmptyBorder(7, 9, 9, 9)));
         panel.setAlignmentX(LEFT_ALIGNMENT);
-        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
         return panel;
     }
 
@@ -205,6 +229,11 @@ public final class EmailGUI extends JFrame {
         };
         studentId.getDocument().addDocumentListener(listener);
         name.getDocument().addDocumentListener(listener);
+        subject.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { if (!updatingSubject) customSubject = true; }
+            public void removeUpdate(DocumentEvent e) { if (!updatingSubject) customSubject = true; }
+            public void changedUpdate(DocumentEvent e) { if (!updatingSubject) customSubject = true; }
+        });
     }
 
     private void addStudentListeners() {
@@ -218,25 +247,35 @@ public final class EmailGUI extends JFrame {
         studentClass.getDocument().addDocumentListener(listener);
         recipient.getDocument().addDocumentListener(listener);
         body.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { customBody = true; }
-            public void removeUpdate(DocumentEvent e) { customBody = true; }
-            public void changedUpdate(DocumentEvent e) { customBody = true; }
+            public void insertUpdate(DocumentEvent e) { if (!updatingBody) customBody = true; }
+            public void removeUpdate(DocumentEvent e) { if (!updatingBody) customBody = true; }
+            public void changedUpdate(DocumentEvent e) { if (!updatingBody) customBody = true; }
         });
     }
 
     private boolean customBody;
+    private boolean customSubject;
+    private boolean updatingBody;
+    private boolean updatingSubject;
 
     private void updateSubject() {
+        if (customSubject) return;
+        updatingSubject = true;
         subject.setText(studentId.getText().trim() + " - " + name.getText().trim());
+        updatingSubject = false;
     }
 
     private void updateBody() {
         if (customBody) return;
-        body.setText("Dear thầy,\n\nEm xin gửi thầy thông tin sinh viên:\n\n"
-                + "Họ và tên: " + name.getText().trim() + "\n"
-                + "MSSV: " + studentId.getText().trim() + "\n"
-                + "Lớp: " + studentClass.getText().trim() + "\n"
-                + "Email cá nhân: " + recipient.getText().trim() + "\n\nEm xin cảm ơn thầy!");
+        updatingBody = true;
+        body.setText("Dear thầy,\n\n"
+                + "Em tên là " + name.getText().trim() + ".\n"
+                + "MSSV: " + studentId.getText().trim() + ".\n"
+                + "Lớp: " + studentClass.getText().trim() + ".\n"
+                + "Email cá nhân: " + recipient.getText().trim() + ".\n\n"
+                + "Em gửi email này để kiểm tra ứng dụng Email Client.\n\n"
+                + "Trân trọng,\n" + name.getText().trim());
+        updatingBody = false;
         customBody = false;
     }
 
@@ -276,6 +315,9 @@ public final class EmailGUI extends JFrame {
             if (!testOnly && (studentId.getText().isBlank() || name.getText().isBlank()
                     || studentClass.getText().isBlank())) {
                 throw new IllegalArgumentException("Complete student ID, full name and class.");
+            }
+            if (!testOnly && subject.getText().isBlank()) {
+                throw new IllegalArgumentException("Email subject cannot be empty.");
             }
         } catch (IllegalArgumentException exception) {
             JOptionPane.showMessageDialog(this, exception.getMessage(), "Missing or invalid information",
@@ -341,6 +383,7 @@ public final class EmailGUI extends JFrame {
         recipient.setText("");
         attachmentModel.clear();
         customBody = false;
+        customSubject = false;
         updateBody();
         status.setText("Ready");
     }

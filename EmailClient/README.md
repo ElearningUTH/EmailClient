@@ -10,7 +10,7 @@ Three standalone desktop applications for preparing a student email and sending 
 | Java | Swing | Jakarta Mail / Eclipse Angus | JDK 17+, Maven 3.9+ |
 | C# | Windows Forms | `System.Net.Mail` | Windows, .NET 8+ |
 
-Each UI has sender email/password, SMTP host/port/security, student details, a generated `MSSV - Họ và Tên` subject, editable Vietnamese message, multiple attachments, connection test, send, and clear controls. Email is MIME multipart with styled HTML and plain-text fallback. Network activity does not block the UI.
+Each UI has sender email/password, SMTP host/port/security, student details, a generated `MSSS - Họ và Tên` subject, editable Vietnamese message, multiple attachments, connection test, send, and clear controls. Email is MIME multipart with styled HTML and plain-text fallback. Network activity does not block the UI.
 
 ## Configure SMTP
 

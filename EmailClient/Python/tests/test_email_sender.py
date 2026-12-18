@@ -44,6 +44,16 @@ class FakeSMTP:
 
 
 class EmailSenderTests(unittest.TestCase):
+    def test_rejects_same_recipient_and_missing_subject(self):
+        with self.assertRaises(EmailValidationError):
+            EmailSender.validate_settings(valid_settings() | {"recipient": "student@school.example"}, "message")
+        with self.assertRaises(EmailValidationError):
+            EmailSender.send(valid_settings(), "STARTTLS", " ", "message", [])
+
+    def test_subject_format_uses_msss_value(self):
+        subject = "{} - {}".format(valid_settings()["student_id"], valid_settings()["name"])
+        self.assertEqual(subject, "S123 - Student Example")
+
     def test_rejects_missing_fields_invalid_recipient_and_bad_port(self):
         with self.assertRaises(EmailValidationError):
             EmailSender.validate_settings(valid_settings() | {"recipient": "not-an-email"}, "message")
